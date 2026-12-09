@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Town Map（見本）</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: "Noto Sans JP", sans-serif; background: #f1f3f4; }
+  .app { display: flex; height: 100vh; }
+  .side { width: 250px; background: #fff; border-right: 1px solid #dadce0; display: flex; flex-direction: column; }
+  .search { margin: 12px; padding: 12px 14px; border-radius: 24px; box-shadow: 0 1px 4px rgba(0,0,0,.25); font-size: 18px; color: #5f6368; min-height: 48px; }
+  .search b { color: #202124; }
+  .list { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
+  .place { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: none; padding: 10px 8px; border-radius: 10px; font-size: 20px; cursor: pointer; text-align: left; }
+  .place:hover { background: #f1f3f4; }
+  .place.on { background: #e8f0fe; }
+  .place .ic { font-size: 28px; width: 36px; text-align: center; }
+  .reset { margin: 8px 12px 14px; padding: 12px; font-size: 18px; border: none; border-radius: 24px; background: #1a73e8; color: #fff; cursor: pointer; }
+  .main { flex: 1; position: relative; }
+  svg { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; }
+  .msg { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); background: #fff; padding: 10px 22px; border-radius: 24px; box-shadow: 0 1px 4px rgba(0,0,0,.3); font-size: 20px; pointer-events: none; }
+  .goal { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; }
+  .goal div { background: rgba(255,255,255,.95); padding: 24px 48px; border-radius: 24px; font-size: 48px; font-weight: bold; color: #d93025; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+  @keyframes glow { 0%,100% { r: 30; } 50% { r: 40; } }
+  .glow { animation: glow 1s infinite; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="side">
+    <div class="search" id="search">Where do you want to go?</div>
+    <div class="list" id="list"></div>
+    <button class="reset" id="reset">やりなおす</button>
+  </div>
+  <div class="main">
+    <svg id="map" viewBox="0 0 920 640"></svg>
+    <div class="msg" id="msg">行き先をえらんでね</div>
+    <div class="goal" id="goal"><div>It's here! 🎉</div></div>
+  </div>
+</div>
+<script>
+const X = [60, 220, 380, 540, 700, 860], Y = [60, 190, 320, 450, 580];
+// 施設：ブロック(列,行)と入口のある辺
+const PLACES = [
+  { id: 'school', en: 'school', ic: '🏫', b: [2, 3], side: 'top', start: true },
+  { id: 'park', en: 'park', ic: '🌳', b: [0, 0], side: 'bottom', green: true },
+  { id: 'station', en: 'station', ic: '🚉', b: [2, 0], side: 'bottom' },
+  { id: 'hospital', en: 'hospital', ic: '🏥', b: [4, 0], side: 'bottom' },
+  { id: 'flower', en: 'flower shop', ic: '💐', b: [1, 1], side: 'right' },
+  { id: 'bakery', en: 'bakery', ic: '🥐', b: [3, 1], side: 'left' },
+  { id: 'library', en: 'library', ic: '📚', b: [0, 2], side: 'right' },
+  { id: 'zoo', en: 'zoo', ic: '🦁', b: [4, 2], side: 'left', green: true },
+  { id: 'super', en: 'supermarket', ic: '🛒', b: [1, 3], side: 'top' },
+  { id: 'post', en: 'post office', ic: '📮', b: [4, 3], side: 'top' },
+];
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('map');
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  (parent || svg).appendChild(e); return e;
+}
+function entrance(p) {
+  const [i, j] = p.b, x0 = X[i], x1 = X[i + 1], y0 = Y[j], y1 = Y[j + 1];
+  const s = { top: [[x0, y0], [x1, y0]], bottom: [[x0, y1], [x1, y1]], left: [[x0, y0], [x0, y1]], right: [[x1, y0], [x1, y1]] }[p.side];
+  return { ends: s, mid: [(s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2] };
+}
+// --- 地図をかく ---
+el('rect', { x: 0, y: 0, width: 920, height: 640, fill: '#f1f3f4' });
+for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) {
+  const p = PLACES.find(q => q.b[0] === i && q.b[1] === j);
+  el('rect', { x: X[i] + 12, y: Y[j] + 12, width: 136, height: 106, rx: 8, fill: p && p.green ? '#ceead6' : '#e8eaed' });
+}
+for (const x of X) { el('line', { x1: x, y1: 40, x2: x, y2: 600, stroke: '#dadce0', 'stroke-width': 24 }); }
+for (const y of Y) { el('line', { x1: 40, y1: y, x2: 880, y2: y, stroke: '#dadce0', 'stroke-width': 24 }); }
+for (const x of X) { el('line', { x1: x, y1: 40, x2: x, y2: 600, stroke: '#fff', 'stroke-width': 20 }); }
+for (const y of Y) { el('line', { x1: 40, y1: y, x2: 880, y2: y, stroke: '#fff', 'stroke-width': 20 }); }
+const guideLine = el('polyline', { fill: 'none', stroke: '#9aa9bd', 'stroke-width': 12, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.8 });
+const redLine = el('polyline', { fill: 'none', stroke: '#d93025', 'stroke-width': 12, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+const glowG = el('g', {});
+for (const p of PLACES) {
+  const [i, j] = p.b, cx = (X[i] + X[i + 1]) / 2, cy = (Y[j] + Y[j + 1]) / 2;
+  const off = { top: [0, -12], bottom: [0, 12], left: [-14, 0], right: [14, 0] }[p.side];
+  el('circle', { cx: cx + off[0], cy: cy + off[1] - 8, r: 26, fill: '#fff', stroke: '#dadce0' });
+  const t = el('text', { x: cx + off[0], y: cy + off[1] + 2, 'font-size': 30, 'text-anchor': 'middle' }); t.textContent = p.ic;
+  const n = el('text', { x: cx + off[0], y: cy + off[1] + 40, 'font-size': 17, 'text-anchor': 'middle', fill: '#202124', 'font-weight': 'bold' }); n.textContent = p.en;
+}
+// You are here
+const S = PLACES.find(p => p.start), sMid = entrance(S).mid;
+el('circle', { cx: sMid[0], cy: sMid[1], r: 16, fill: 'rgba(26,115,232,.25)' });
+el('circle', { cx: sMid[0], cy: sMid[1], r: 9, fill: '#1a73e8', stroke: '#fff', 'stroke-width': 3 });
+const yah = el('text', { x: sMid[0], y: sMid[1] - 22, 'font-size': 16, 'text-anchor': 'middle', fill: '#1a73e8', 'font-weight': 'bold' }); yah.textContent = 'You are here';
+const pin = el('text', { 'font-size': 36, 'text-anchor': 'middle', visibility: 'hidden' }); pin.textContent = '📍';
+
+// --- 道をつくる ---
+let route = [], cum = [], total = 0, progress = 0, done = false, goalPlace = null;
+const d = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+function buildRoute(G) {
+  const s = entrance(S), g = entrance(G);
+  let best = null;
+  for (const a of s.ends) for (const b of g.ends) {
+    const sameRowFirst = a[1] === s.mid[1]; // 学校の前の道が横なら、横に進んでから曲がる
+    const corner = sameRowFirst ? [b[0], a[1]] : [a[0], b[1]];
+    const pts = [s.mid, a, corner, b, g.mid];
+    const len = d(s.mid, a) + d(a, b) + d(b, g.mid);
+    if (!best || len < best.len - 1) best = { len, pts };
+  }
+  // 同じ点・一直線の点をまとめる
+  const out = [];
+  for (const p of best.pts) {
+    if (out.length && out[out.length - 1][0] === p[0] && out[out.length - 1][1] === p[1]) continue;
+    out.push(p);
+    while (out.length >= 3) {
+      const [p1, p2, p3] = out.slice(-3);
+      if ((p1[0] === p2[0] && p2[0] === p3[0]) || (p1[1] === p2[1] && p2[1] === p3[1])) {
+        // 引き返しになる場合はそのまま残す
+        const back = (p2[0] - p1[0]) * (p3[0] - p2[0]) < 0 || (p2[1] - p1[1]) * (p3[1] - p2[1]) < 0;
+        if (back) break;
+        out.splice(out.length - 2, 1);
+      } else break;
+    }
+  }
+  return out;
+}
+function setRoute(pts) {
+  route = pts; cum = [0];
+  for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + d(pts[k - 1], pts[k]));
+  total = cum[cum.length - 1]; progress = 0; done = false;
+  guideLine.setAttribute('points', pts.map(p => p.join(',')).join(' '));
+  drawRed();
+}
+function pointAt(s) {
+  for (let k = 1; k < route.length; k++) if (s <= cum[k]) {
+    const t = (s - cum[k - 1]) / (cum[k] - cum[k - 1] || 1), a = route[k - 1], b = route[k];
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  }
+  return route[route.length - 1];
+}
+function drawRed() {
+  const pts = [];
+  for (let k = 0; k < route.length && cum[k] < progress; k++) pts.push(route[k]);
+  if (route.length) pts.push(pointAt(progress));
+  redLine.setAttribute('points', pts.map(p => p.join(',')).join(' '));
+}
+// --- なぞる ---
+function toSvg(e) {
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+let tracing = false;
+function trace(e) {
+  if (!route.length || done) return;
+  const p = toSvg(e);
+  let bestS = null, bestD = 1e9;
+  for (let k = 1; k < route.length; k++) {
+    const a = route[k - 1], b = route[k];
+    const L = d(a, b) || 1;
+    let t = ((p.x - a[0]) * (b[0] - a[0]) + (p.y - a[1]) * (b[1] - a[1])) / (L * L);
+    t = Math.max(0, Math.min(1, t));
+    const q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const dist = Math.hypot(p.x - q[0], p.y - q[1]);
+    const s = cum[k - 1] + L * t;
+    if (dist < 34 && s >= progress - 10 && s <= progress + 70 && dist < bestD) { bestD = dist; bestS = s; }
+  }
+  if (bestS !== null && bestS > progress) {
+    progress = bestS; drawRed();
+    if (progress >= total - 8) finish();
+  }
+}
+svg.addEventListener('pointerdown', e => { tracing = true; svg.setPointerCapture(e.pointerId); trace(e); });
+svg.addEventListener('pointermove', e => { if (tracing) trace(e); });
+svg.addEventListener('pointerup', () => tracing = false);
+svg.addEventListener('pointercancel', () => tracing = false);
+
+function finish() {
+  done = true; progress = total; drawRed();
+  const g = entrance(goalPlace).mid;
+  glowG.innerHTML = '';
+  el('circle', { cx: g[0], cy: g[1], r: 30, fill: 'rgba(217,48,37,.25)', class: 'glow' }, glowG);
+  document.getElementById('goal').style.display = 'flex';
+  document.getElementById('msg').textContent = 'Thank you!';
+  setTimeout(() => document.getElementById('goal').style.display = 'none', 2000);
+}
+// --- 行き先リスト ---
+const list = document.getElementById('list');
+for (const p of PLACES.filter(p => !p.start)) {
+  const btn = document.createElement('button');
+  btn.className = 'place';
+  btn.innerHTML = '<span class="ic">' + p.ic + '</span>' + p.en;
+  btn.onclick = () => choose(p, btn);
+  list.appendChild(btn);
+}
+function choose(p, btn) {
+  document.querySelectorAll('.place').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  goalPlace = p; glowG.innerHTML = '';
+  document.getElementById('search').innerHTML = '📍 <b>' + p.en + '</b>';
+  document.getElementById('msg').textContent = '道を英語で案内しよう';
+  setRoute(buildRoute(p));
+  const g = entrance(p).mid;
+  pin.setAttribute('x', g[0]); pin.setAttribute('y', g[1] - 8); pin.setAttribute('visibility', 'visible');
+}
+document.getElementById('reset').onclick = () => {
+  if (goalPlace) { setRoute(route); glowG.innerHTML = ''; document.getElementById('msg').textContent = '道を英語で案内しよう'; }
+};
+</script>
+</body>
+</html>
