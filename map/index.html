@@ -298,22 +298,33 @@ function act(swipeAng) {
     animate(nodes[pos], nodes[pos], heading, newH, () => { heading = norm(newH); placeKoma(); });
   }
 }
+function sideOf(b) {
+  const [px, py] = nodes[pos], hx = Math.cos(heading * Math.PI / 180), hy = Math.sin(heading * Math.PI / 180);
+  return hx * (b.y + b.h / 2 - py) - hy * (b.x + b.w / 2 - px) > 0 ? 'right' : 'left';
+}
+function showSide(b, side, ok) {
+  layer.glow.innerHTML = '';
+  const c = ok ? '#d93025' : '#80868b';
+  el('rect', { x: b.x + 8, y: b.y + 8, width: b.w - 16, height: b.h - 16, rx: 10, fill: ok ? 'rgba(217,48,37,.08)' : 'rgba(0,0,0,.05)', stroke: c, 'stroke-width': 6, class: ok ? 'glow' : '' }, layer.glow);
+  const t = el('text', { x: b.x + b.w / 2, y: b.y + 34, 'font-size': 22, 'font-weight': 'bold', 'text-anchor': 'middle', fill: c, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke' }, layer.glow);
+  t.textContent = side === 'right' ? 'RIGHT →' : '← LEFT';
+}
 function tapAt(p) {
   if (phase !== 'side' || busy) return;
   const b = blocks.find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
   if (!b) return;
-  if (b.fid === goal) finish();
-  else { msg('ちがうみたい。右と左をもう一度聞いてみよう', true); shake(); }
+  // コマのとなり（入口の道に面した2つ）のブロックだけ
+  const [px, py] = nodes[pos];
+  const near = Math.abs(b.x + b.w / 2 - px) <= b.w / 2 + 2 && Math.abs(b.y + b.h / 2 - py) <= b.h / 2 + 2;
+  if (!near) { msg('コマのとなりの建物をタップしてね', true); return; }
+  const side = sideOf(b);
+  if (b.fid === goal) { showSide(b, side, true); finish(side); }
+  else { showSide(b, side, false); msg('ちがうみたい。右と左をもう一度聞いてみよう', true); shake(); }
 }
-function finish() {
+function finish(side) {
   history.push(snap());
   phase = 'done';
-  const b = blocks.find(b => b.fid === goal);
-  const [px, py] = nodes[pos], hx = Math.cos(heading * Math.PI / 180), hy = Math.sin(heading * Math.PI / 180);
-  const vx = b.x + b.w / 2 - px, vy = b.y + b.h / 2 - py;
-  addLog('👉', hx * vy - hy * vx > 0 ? "It's on your right." : "It's on your left.");
-  layer.glow.innerHTML = '';
-  el('rect', { x: b.x + 8, y: b.y + 8, width: b.w - 16, height: b.h - 16, rx: 10, fill: 'none', stroke: '#d93025', 'stroke-width': 6, class: 'glow' }, layer.glow);
+  addLog('👉', side === 'right' ? "It's on your right." : "It's on your left.");
   $('goal').style.display = 'flex'; msg('Thank you!');
   setTimeout(() => $('goal').style.display = 'none', 2000);
 }
