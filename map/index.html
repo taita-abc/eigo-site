@@ -307,7 +307,7 @@ function showSide(b, side, ok) {
   const c = ok ? '#d93025' : '#80868b';
   el('rect', { x: b.x + 8, y: b.y + 8, width: b.w - 16, height: b.h - 16, rx: 10, fill: ok ? 'rgba(217,48,37,.08)' : 'rgba(0,0,0,.05)', stroke: c, 'stroke-width': 6, class: ok ? 'glow' : '' }, layer.glow);
   const t = el('text', { x: b.x + b.w / 2, y: b.y + 34, 'font-size': 22, 'font-weight': 'bold', 'text-anchor': 'middle', fill: c, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke' }, layer.glow);
-  t.textContent = side === 'right' ? 'RIGHT →' : '← LEFT';
+  t.textContent = side === 'right' ? 'RIGHT' : 'LEFT';
 }
 function tapAt(p) {
   if (phase !== 'side' || busy) return;
