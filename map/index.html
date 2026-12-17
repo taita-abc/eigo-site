@@ -44,7 +44,7 @@
 <body>
 <div class="app">
   <div class="side">
-    <div class="search" id="search">Where do you want to go?</div>
+    <div class="search" id="search">Where is the ～?</div>
     <div class="levels" id="levels">
       <button data-lv="1" class="on">レベル1</button>
       <button data-lv="2">レベル2</button>
@@ -329,7 +329,7 @@ function tapAt(p) {
 function finish(side) {
   history.push(snap());
   phase = 'done';
-  addLog('👉', side === 'right' ? "It's on your right." : "It's on your left.");
+  addLog('👉', side === 'right' ? "It's on the right." : "It's on the left.");
   $('goal').style.display = 'flex'; msg('Thank you!');
   setTimeout(() => $('goal').style.display = 'none', 2000);
 }
@@ -351,7 +351,7 @@ svg.addEventListener('pointercancel', () => down = null);
 function choose(id, btn) {
   document.querySelectorAll('.place').forEach(b => b.classList.toggle('on', b === btn));
   goal = id;
-  $('search').innerHTML = '📍 <b>' + FAC[id].en + '</b>';
+  $('search').innerHTML = 'Where is the <b>' + FAC[id].en + '</b>?';
   guide = findRoute(M.entry[START_ID], M.entry[id]) || [];
   placeWork();
   layer.guide.setAttribute('points', guide.map(n => nodes[n].join(',')).join(' '));
@@ -397,7 +397,7 @@ function setLevel(lv) {
   document.querySelectorAll('#levels button').forEach(x => x.classList.toggle('on', +x.dataset.lv === lv));
   buildMap(['small', 'grid', 'diag'][lv - 1]); drawMap(); renderList();
   goal = null; guide = []; blocked = new Set();
-  $('search').textContent = 'Where do you want to go?';
+  $('search').textContent = 'Where is the ～?';
   startRun(); msg('行き先をえらんでね');
 }
 document.querySelectorAll('#levels button').forEach(b => b.onclick = () => setLevel(+b.dataset.lv));
