@@ -14,6 +14,8 @@
   .levels { display: flex; gap: 6px; margin: 6px 12px 8px; }
   .levels button { flex: 1; padding: 8px 0; font-size: 16px; border: 1px solid #dadce0; border-radius: 18px; background: #fff; cursor: pointer; }
   .levels button.on { background: #1a73e8; border-color: #1a73e8; color: #fff; font-weight: bold; }
+  .work { margin: 0 12px 8px; padding: 8px 0; font-size: 16px; border: 1px solid #dadce0; border-radius: 18px; background: #fff; cursor: pointer; }
+  .work.on { background: #fef7e0; border-color: #f9ab00; color: #b06000; font-weight: bold; }
   .list { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
   .place { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: none; padding: 7px 8px; border-radius: 10px; font-size: 19px; cursor: pointer; text-align: left; }
   .place:hover { background: #f1f3f4; }
@@ -48,6 +50,7 @@
       <button data-lv="2">レベル2</button>
       <button data-lv="3">レベル3</button>
     </div>
+    <button class="work" id="work">🚧 工事：なし</button>
     <div class="list" id="list"></div>
     <div class="btns">
       <button class="sub" id="undo">1つもどる</button>
@@ -169,8 +172,8 @@ function drawMap() {
     const [a, b] = k.split('|');
     el('line', { x1: nodes[a][0], y1: nodes[a][1], x2: nodes[b][0], y2: nodes[b][1], stroke: c, 'stroke-width': w, 'stroke-linecap': 'round' });
   }
-  layer.work = el('g', {});
   layer.guide = el('polyline', { fill: 'none', stroke: '#9aa9bd', 'stroke-width': 12, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.85 });
+  layer.work = el('g', {});
   layer.trail = el('polyline', { fill: 'none', stroke: '#d93025', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
   layer.glow = el('g', {});
   for (const b of blocks) {
@@ -195,7 +198,7 @@ function drawMap() {
 
 /* ---------- 最短の道（曲がる回数が少ない道） ---------- */
 function turnCost(a, b) { const d = angDiff(a, b); return d < 10 ? 0 : d < 60 ? 60 : d < 120 ? 130 : 400; }
-function findRoute(from, to) {
+function findRoute(from, to, skip) {
   const dist = {}, prev = {}, done = new Set();
   dist[from + '|x'] = 0;
   for (;;) {
@@ -206,6 +209,7 @@ function findRoute(from, to) {
     if (node === to) { const path = []; let k = cur; while (k) { path.unshift(k.split('|')[0]); k = prev[k]; } return path; }
     done.add(cur);
     for (const nb of adj[node] || []) {
+      if (skip && skip.has(edgeKey(node, nb))) continue;
       const ang = angleOf(node, nb), [x1, y1] = nodes[node], [x2, y2] = nodes[nb];
       const cost = dist[cur] + Math.hypot(x2 - x1, y2 - y1) + (h === 'x' ? 0 : turnCost(+h, ang));
       const key = nb + '|' + Math.round(ang);
@@ -215,7 +219,7 @@ function findRoute(from, to) {
 }
 
 /* ---------- 状態 ---------- */
-let level = 1, goal = null, guide = [];
+let level = 1, goal = null, guide = [], workOn = false, blocked = new Set();
 let pos, heading, trail, history, phase = 'idle', busy = false, log = [];
 function addLog(icon, text) { log.push([icon, text]); renderLog(); }
 function renderLog() {
@@ -224,7 +228,7 @@ function renderLog() {
   ol.scrollTop = ol.scrollHeight;
 }
 const snap = () => ({ pos, heading, trail: trail.length, phase, log: log.length });
-const walkMsg = () => '道を英語で案内しよう';
+const walkMsg = () => blocked.size ? '工事の道は通れないよ。回り道を考えて案内しよう' : '道を英語で案内しよう';
 function msg(t, warn) { const m = $('msg'); m.textContent = t; m.classList.toggle('warn', !!warn); }
 function placeKoma() {
   layer.koma.setAttribute('transform', `translate(${nodes[pos][0]},${nodes[pos][1]}) rotate(${heading})`);
@@ -267,13 +271,14 @@ function act(swipeAng) {
     // Go straight：向いている方へ、次の点まで1つだけ進む
     const nb = (adj[pos] || []).filter(n => angDiff(angleOf(pos, n), heading) < 25)[0];
     if (!nb) { msg('その先に道はないよ', true); shake(); return; }
+    if (blocked.has(edgeKey(pos, nb))) { msg('工事中！ 通れないよ', true); shake(); return; }
     // ほかの施設の入口（道のまん中）は止まらずに通りすぎる＝1ブロック進む
     const path = [nb];
     let last = pos, cur = nb;
     while (cur.startsWith('P:') && cur !== M.entry[goal]) {
       const a = angleOf(last, cur);
       const nx = (adj[cur] || []).find(n => n !== last && angDiff(angleOf(cur, n), a) < 25);
-      if (!nx) break;
+      if (!nx || blocked.has(edgeKey(cur, nx))) break;
       path.push(nx); last = cur; cur = nx;
     }
     history.push(snap());
@@ -348,10 +353,33 @@ function choose(id, btn) {
   goal = id;
   $('search').innerHTML = '📍 <b>' + FAC[id].en + '</b>';
   guide = findRoute(M.entry[START_ID], M.entry[id]) || [];
+  placeWork();
   layer.guide.setAttribute('points', guide.map(n => nodes[n].join(',')).join(' '));
   const g = nodes[M.entry[id]];
   layer.pin.setAttribute('cx', g[0]); layer.pin.setAttribute('cy', g[1]); layer.pin.setAttribute('visibility', 'visible');
   startRun();
+}
+// 工事：最短の道（ガイド）の上に1か所。ガイドはそのまま
+function placeWork() {
+  blocked = new Set(); layer.work.innerHTML = '';
+  if (!workOn || guide.length < 2) return;
+  const s = M.entry[START_ID], g = M.entry[goal], all = [], inner = [];
+  for (let k = 1; k < guide.length; k++) {
+    const e = [guide[k - 1], guide[k]];
+    all.push(e);
+    if (!e.includes(s) && !e.includes(g)) inner.push(e);
+  }
+  const cands = (inner.length ? inner : all).sort(() => Math.random() - .5);
+  for (const [a, b] of cands) {
+    const test = new Set([edgeKey(a, b)]);
+    if (!findRoute(s, g, test)) continue;  // 回り道がないところには置かない
+    blocked = test;
+    const mx = (nodes[a][0] + nodes[b][0]) / 2, my = (nodes[a][1] + nodes[b][1]) / 2;
+    const grp = el('g', { transform: `translate(${mx},${my}) rotate(${angleOf(a, b) + 90})` }, layer.work);
+    el('rect', { x: -22, y: -10, width: 44, height: 20, rx: 3, fill: '#f9ab00', stroke: '#202124', 'stroke-width': 2 }, grp);
+    for (const sx of [-13, 0, 13]) el('line', { x1: sx - 5, y1: 10, x2: sx + 5, y2: -10, stroke: '#202124', 'stroke-width': 4 }, grp);
+    return;
+  }
 }
 function renderList() {
   const list = $('list'); list.innerHTML = '';
@@ -368,7 +396,7 @@ function setLevel(lv) {
   level = lv;
   document.querySelectorAll('#levels button').forEach(x => x.classList.toggle('on', +x.dataset.lv === lv));
   buildMap(['small', 'grid', 'diag'][lv - 1]); drawMap(); renderList();
-  goal = null; guide = [];
+  goal = null; guide = []; blocked = new Set();
   $('search').textContent = 'Where do you want to go?';
   startRun(); msg('行き先をえらんでね');
 }
@@ -379,6 +407,13 @@ $('undo').onclick = () => {
   pos = h.pos; heading = h.heading; trail = trail.slice(0, h.trail); phase = h.phase; log = log.slice(0, h.log); renderLog();
   layer.glow.innerHTML = ''; placeKoma();
   msg(phase === 'side' ? 'Stop! 行き先は右？左？ 建物をタップしてね' : walkMsg());
+};
+$('work').onclick = () => {
+  workOn = !workOn;
+  $('work').classList.toggle('on', workOn);
+  $('work').textContent = '🚧 工事：' + (workOn ? 'あり' : 'なし');
+  const on = document.querySelector('.place.on');
+  if (goal && on) choose(goal, on);
 };
 $('reset').onclick = () => { if (goal && !busy) startRun(); };
 setLevel(1);
