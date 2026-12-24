@@ -6,71 +6,128 @@
 <title>Town Map</title>
 <style>
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; font-family: "Noto Sans JP", sans-serif; background: #f1f3f4; }
-  .app { display: flex; height: 100vh; }
-  .side { width: 260px; background: #fff; border-right: 1px solid #dadce0; display: flex; flex-direction: column; }
-  .search { margin: 12px 12px 6px; padding: 12px 14px; border-radius: 24px; box-shadow: 0 1px 4px rgba(0,0,0,.25); font-size: 18px; color: #5f6368; min-height: 48px; }
-  .search b { color: #202124; }
-  .levels { display: flex; gap: 6px; margin: 6px 12px 8px; }
-  .levels button { flex: 1; padding: 8px 0; font-size: 16px; border: 1px solid #dadce0; border-radius: 18px; background: #fff; cursor: pointer; }
+  html, body { margin: 0; height: 100%; font-family: "Noto Sans JP", sans-serif; background: #f1f3f4; color: #202124; }
+  button { font-family: inherit; cursor: pointer; }
+  .screen { display: none; height: 100vh; }
+  .screen.show { display: flex; }
+  /* はじめの画面 */
+  #home { flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  #home h1 { margin: 0; font-size: 34px; }
+  .levels { display: flex; gap: 8px; }
+  .levels button { padding: 10px 22px; font-size: 18px; border: 1px solid #dadce0; border-radius: 22px; background: #fff; }
   .levels button.on { background: #1a73e8; border-color: #1a73e8; color: #fff; font-weight: bold; }
-  .work { margin: 0 12px 8px; padding: 8px 0; font-size: 16px; border: 1px solid #dadce0; border-radius: 18px; background: #fff; cursor: pointer; }
-  .work.on { background: #fef7e0; border-color: #f9ab00; color: #b06000; font-weight: bold; }
-  .list { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
-  .place { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: none; padding: 7px 8px; border-radius: 10px; font-size: 19px; cursor: pointer; text-align: left; }
+  .roles { display: flex; gap: 24px; margin-top: 8px; }
+  .role { width: 280px; height: 190px; border-radius: 22px; border: 3px solid; background: #fff; font-size: 26px; }
+  .role b { display: block; font-size: 60px; }
+  .role small { display: block; font-size: 15px; color: #5f6368; margin-top: 4px; }
+  /* 合言葉 */
+  #code { flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  #code h2 { margin: 0; font-size: 24px; }
+  .slots { display: flex; gap: 12px; }
+  .slot { width: 96px; height: 110px; border-radius: 16px; border: 3px dashed #9aa9bd; background: #fff; font-size: 64px; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+  .slot.fill { border-style: solid; border-color: #1a73e8; }
+  .pad { display: grid; grid-template-columns: repeat(3, 84px); gap: 10px; }
+  .pad button { height: 70px; font-size: 32px; font-weight: bold; border: 1px solid #dadce0; border-radius: 14px; background: #fff; }
+  .pad button:active { background: #e8f0fe; }
+  .big { padding: 14px 36px; font-size: 20px; border: none; border-radius: 26px; background: #1a73e8; color: #fff; font-weight: bold; }
+  .big.green { background: #188038; }
+  .big:disabled { background: #bdc1c6; }
+  .sub { padding: 10px 22px; font-size: 16px; border: 1px solid #1a73e8; border-radius: 22px; background: #fff; color: #1a73e8; }
+  .note { color: #5f6368; font-size: 16px; text-align: center; }
+  /* 地図の画面 */
+  #play { display: none; }
+  #play.show { display: flex; }
+  .side { width: 250px; background: #fff; border-right: 1px solid #dadce0; display: flex; flex-direction: column; padding: 12px; gap: 8px; }
+  .pill { border-radius: 24px; box-shadow: 0 1px 4px rgba(0,0,0,.25); padding: 12px 14px; font-size: 18px; color: #5f6368; }
+  .pill b { color: #202124; }
+  .tag { font-size: 13px; color: #5f6368; text-align: center; }
+  .list { flex: 1; overflow-y: auto; }
+  .place { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: none; padding: 7px 8px; border-radius: 10px; font-size: 19px; text-align: left; }
   .place:hover { background: #f1f3f4; }
   .place.on { background: #e8f0fe; }
   .place .ic { font-size: 26px; width: 34px; text-align: center; }
   .place small { display: block; font-size: 13px; color: #5f6368; }
-  .btns { display: flex; gap: 8px; margin: 8px 12px 14px; }
-  .btns button { flex: 1; padding: 12px 0; font-size: 17px; border: none; border-radius: 24px; background: #1a73e8; color: #fff; cursor: pointer; }
-  .btns button.sub { background: #fff; color: #1a73e8; border: 1px solid #1a73e8; }
+  .dest { text-align: center; }
+  .dest .ic { font-size: 84px; }
+  .dest .en { font-size: 26px; font-weight: bold; }
+  .dest .say { margin-top: 14px; font-size: 15px; color: #5f6368; }
+  .row { display: flex; gap: 8px; }
+  .row button { flex: 1; padding: 10px 4px; font-size: 15px; white-space: nowrap; }
   .main { flex: 1; position: relative; }
   svg { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
-  .msg { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: #fff; padding: 10px 22px; border-radius: 24px; box-shadow: 0 1px 4px rgba(0,0,0,.3); font-size: 20px; pointer-events: none; white-space: nowrap; }
+  .msg { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: #fff; padding: 10px 22px; border-radius: 24px; box-shadow: 0 1px 4px rgba(0,0,0,.3); font-size: 19px; pointer-events: none; white-space: nowrap; }
   .msg.warn { background: #fce8e6; color: #c5221f; }
   .goal { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; }
   .goal div { background: rgba(255,255,255,.95); padding: 24px 48px; border-radius: 24px; font-size: 48px; font-weight: bold; color: #d93025; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
-  .log { width: 200px; background: #fff; border-left: 1px solid #dadce0; display: flex; flex-direction: column; }
-  .log h2 { margin: 0; padding: 14px 14px 8px; font-size: 16px; color: #5f6368; font-weight: normal; }
+  .log { width: 190px; background: #fff; border-left: 1px solid #dadce0; display: flex; flex-direction: column; }
+  .log h3 { margin: 0; padding: 14px 14px 8px; font-size: 16px; color: #5f6368; font-weight: normal; }
   .log ol { list-style: none; margin: 0; padding: 0 10px 10px; overflow-y: auto; flex: 1; }
-  .log li { display: flex; align-items: center; gap: 8px; padding: 6px 6px; font-size: 16px; color: #80868b; border-bottom: 1px solid #f1f3f4; }
+  .log li { display: flex; align-items: center; gap: 8px; padding: 6px; font-size: 16px; color: #80868b; border-bottom: 1px solid #f1f3f4; }
   .log li b { width: 26px; text-align: center; font-size: 20px; }
   .log li:last-child { color: #202124; font-weight: bold; background: #e8f0fe; border-radius: 8px; }
-  @keyframes glow { 0%,100% { opacity: .35; } 50% { opacity: .9; } }
+  .codeTag { font-size: 14px; color: #5f6368; text-align: center; }
+  .codeTag b { font-size: 20px; color: #202124; letter-spacing: 4px; }
+  @keyframes glow { 0%,100% { opacity: .35; } 50% { opacity: .95; } }
   .glow { animation: glow 1s infinite; }
 </style>
 </head>
 <body>
-<div class="app">
-  <div class="side">
-    <div class="search" id="search">Where is the ～?</div>
-    <div class="levels" id="levels">
-      <button data-lv="1" class="on">レベル1</button>
-      <button data-lv="2">レベル2</button>
-      <button data-lv="3">レベル3</button>
-    </div>
-    <button class="work" id="work">🚧 工事：なし</button>
-    <div class="list" id="list"></div>
-    <div class="btns">
-      <button class="sub" id="undo">1つもどる</button>
-      <button id="reset">やりなおす</button>
+
+<!-- ① はじめの画面 -->
+<div class="screen show" id="home">
+  <h1>Town Map</h1>
+  <div class="levels" id="levels">
+    <button data-lv="1" class="on">レベル1</button>
+    <button data-lv="2">レベル2</button>
+    <button data-lv="3">レベル3</button>
+  </div>
+  <div class="note">2人とも同じレベルをえらんでね</div>
+  <div class="roles">
+    <button class="role" id="roleAsk" style="border-color:#1a73e8"><b>🙋</b>尋ねる人<small>Where is the ～?</small></button>
+    <button class="role" id="roleGuide" style="border-color:#188038"><b>🧭</b>案内人<small>Go straight. Turn right.</small></button>
+  </div>
+</div>
+
+<!-- ② 合言葉 -->
+<div class="screen" id="code">
+  <h2 id="codeTitle"></h2>
+  <div class="note" id="codeNote"></div>
+  <div class="slots" id="slots"><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
+  <div id="askCode">
+    <div class="row" style="gap:12px;justify-content:center">
+      <button class="sub" id="reroll">🎲 ほかの町にする</button>
+      <button class="big" id="askStart">この町ではじめる</button>
     </div>
   </div>
+  <div id="guideCode" style="display:flex;flex-direction:column;align-items:center;gap:12px">
+    <div class="pad" id="pad"></div>
+    <div class="row" style="gap:12px">
+      <button class="sub" id="padBack">けす</button>
+      <button class="big green" id="guideStart" disabled>この町をひらく</button>
+    </div>
+  </div>
+  <button class="sub" id="backHome" style="border-color:#dadce0;color:#5f6368">← もどる</button>
+</div>
+
+<!-- ③④ 地図 -->
+<div class="screen" id="play">
+  <div class="side" id="side"></div>
   <div class="main">
     <svg id="map" viewBox="0 0 920 640"></svg>
-    <div class="msg" id="msg">行き先をえらんでね</div>
+    <div class="msg" id="msg"></div>
     <div class="goal" id="goal"><div>It's here! 🎉</div></div>
   </div>
-  <div class="log"><h2>Directions</h2><ol id="log"></ol></div>
+  <div class="log" id="logBox"><h3>Directions</h3><ol id="log"></ol></div>
 </div>
+
 <script>
 /* =========================================================
    施設（ここを差しかえれば施設が変わります）
    id: 名前（かえない）  en: 英語  ic: 絵  name: 店名（空なら出さない）
+   1つ目はスタートの施設（You are here）
    ========================================================= */
 const FACILITIES = [
-  { id: 'school',     en: 'school',      ic: '🏫', name: '' },  // スタート（You are here）
+  { id: 'school',     en: 'school',      ic: '🏫', name: '' },
   { id: 'park',       en: 'park',        ic: '🌳', name: '', green: true },
   { id: 'station',    en: 'station',     ic: '🚉', name: '' },
   { id: 'hospital',   en: 'hospital',    ic: '🏥', name: '' },
@@ -82,35 +139,14 @@ const FACILITIES = [
   { id: 'super',      en: 'supermarket', ic: '🛒', name: '' },
   { id: 'post',       en: 'post office', ic: '📮', name: '' },
 ];
-/* =========================================================
-   地図（レベル1は「small」、レベル2は「grid」、レベル3は「diag」）
-   pos: 施設の場所 [列, 行, 入口のある道 top/bottom/left/right]
-   diag: ななめの道 [列1, 行1, 列2, 行2]（交差点の番号）
-   ※ 同じ道（辺）に2つの施設を置かない。ななめの道が通るブロックに施設を置かない
-   ========================================================= */
-const MAPS = {
-  small: {
-    X: [80, 340, 600, 860], Y: [80, 320, 560], diag: [],
-    pos: { school: [1, 1, 'top'], park: [0, 0, 'bottom'], station: [2, 0, 'bottom'], hospital: [1, 0, 'left'],
-           library: [0, 1, 'right'], super: [2, 1, 'left'] },
-  },
-  grid: {
-    X: [60, 220, 380, 540, 700, 860], Y: [60, 190, 320, 450, 580], diag: [],
-    pos: { school: [2, 3, 'top'], park: [0, 0, 'bottom'], station: [2, 0, 'bottom'], hospital: [4, 0, 'bottom'],
-           flower: [1, 1, 'right'], bakery: [3, 1, 'left'], library: [0, 2, 'right'], restaurant: [3, 2, 'left'],
-           zoo: [4, 2, 'left'], super: [1, 3, 'top'], post: [4, 3, 'top'] },
-  },
-  diag: {
-    X: [70, 200, 330, 460, 590, 720, 850], Y: [60, 190, 320, 450, 580],
-    diag: [[2, 2, 1, 1], [4, 3, 5, 2], [4, 1, 5, 0]],
-    pos: { school: [2, 3, 'top'], park: [0, 0, 'bottom'], station: [2, 0, 'bottom'], hospital: [5, 0, 'bottom'],
-           flower: [0, 1, 'right'], bakery: [3, 1, 'left'], library: [0, 2, 'right'], restaurant: [3, 2, 'right'],
-           zoo: [5, 2, 'bottom'], super: [1, 3, 'top'], post: [4, 3, 'top'] },
-  },
+/* レベルごとの町の大きさ（ブロックの数）と、施設の数・行き止まり・ななめの道の数 */
+const LEVELS = {
+  1: { cols: 3, rows: 2, places: 5,  cuts: 0, diags: 0 },
+  2: { cols: 5, rows: 4, places: 10, cuts: 3, diags: 0 },
+  3: { cols: 6, rows: 4, places: 10, cuts: 3, diags: 3 },
 };
-const START_ID = 'school';
 
-/* ---------- 共通の道具 ---------- */
+/* ---------- 道具 ---------- */
 const NS = 'http://www.w3.org/2000/svg';
 const svg = document.getElementById('map');
 const $ = id => document.getElementById(id);
@@ -123,44 +159,87 @@ const norm = a => { a = ((a % 360) + 360) % 360; return a > 180 ? a - 360 : a; }
 const angDiff = (a, b) => Math.abs(norm(a - b));
 const edgeKey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 const FAC = Object.fromEntries(FACILITIES.map(f => [f.id, f]));
+function rng(seed) { // 合言葉から毎回同じ乱数を出す
+  let a = seed >>> 0;
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const shuffle = (arr, r) => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
 
-/* ---------- 地図データを組み立てる ---------- */
-let M, nodes, adj, blocks;   // nodes: id -> [x, y]  adj: id -> [ids]
-function buildMap(key) {
-  M = MAPS[key]; nodes = {}; adj = {}; blocks = [];
-  const { X, Y } = M;
+/* ---------- 町をつくる（合言葉とレベルで決まる） ---------- */
+let M, nodes, adj, blocks;
+function buildTown(level, code) {
+  const L = LEVELS[level], r = rng(code * 7 + level * 100003);
+  const W = 860, H = 560, bw = W / L.cols, bh = H / L.rows;
+  const X = [...Array(L.cols + 1)].map((_, i) => 30 + i * bw), Y = [...Array(L.rows + 1)].map((_, j) => 50 + j * bh);
+  nodes = {}; adj = {}; blocks = []; M = { X, Y, entry: {}, pos: {}, diag: [] };
   const nid = (i, j) => i + ',' + j;
-  for (let i = 0; i < X.length; i++) for (let j = 0; j < Y.length; j++) nodes[nid(i, j)] = [X[i], Y[j]];
-  const edges = new Set();
-  for (let i = 0; i < X.length; i++) for (let j = 0; j < Y.length; j++) {
-    if (i + 1 < X.length) edges.add(edgeKey(nid(i, j), nid(i + 1, j)));
-    if (j + 1 < Y.length) edges.add(edgeKey(nid(i, j), nid(i, j + 1)));
+  for (let i = 0; i <= L.cols; i++) for (let j = 0; j <= L.rows; j++) nodes[nid(i, j)] = [X[i], Y[j]];
+  const cells = []; for (let i = 0; i < L.cols; i++) for (let j = 0; j < L.rows; j++) cells.push([i, j]);
+  shuffle(cells, r);
+  // ななめの道（施設を置かないブロック）
+  const diagCells = new Set();
+  for (let k = 0; k < L.diags; k++) {
+    const [i, j] = cells.pop(); diagCells.add(i + ',' + j);
+    M.diag.push(r() < .5 ? [nid(i, j), nid(i + 1, j + 1)] : [nid(i + 1, j), nid(i, j + 1)]);
   }
-  for (const [a, b, c, d] of M.diag) edges.add(edgeKey(nid(a, b), nid(c, d)));
-  // 施設の入口を、道のまん中の点として入れる
-  M.entry = {};
+  // 施設（スタート＋行き先）
+  const others = shuffle(FACILITIES.slice(1).map(f => f.id), r).slice(0, L.places);
+  const ids = [FACILITIES[0].id, ...others];
+  const usedEdges = new Set();
+  const sideEdge = (i, j, s) => ({ top: [nid(i, j), nid(i + 1, j)], bottom: [nid(i, j + 1), nid(i + 1, j + 1)], left: [nid(i, j), nid(i, j + 1)], right: [nid(i + 1, j), nid(i + 1, j + 1)] }[s]);
+  for (const id of ids) {
+    for (let tries = 0; tries < cells.length; tries++) {
+      const [i, j] = cells[tries];
+      const sides = shuffle(['top', 'bottom', 'left', 'right'], r).filter(s => !usedEdges.has(edgeKey(...sideEdge(i, j, s))));
+      if (!sides.length) continue;
+      cells.splice(tries, 1);
+      const e = sideEdge(i, j, sides[0]); usedEdges.add(edgeKey(...e));
+      M.pos[id] = [i, j, sides[0], e];
+      break;
+    }
+  }
+  // 道
+  let edges = new Set();
+  for (let i = 0; i <= L.cols; i++) for (let j = 0; j <= L.rows; j++) {
+    if (i < L.cols) edges.add(edgeKey(nid(i, j), nid(i + 1, j)));
+    if (j < L.rows) edges.add(edgeKey(nid(i, j), nid(i, j + 1)));
+  }
+  for (const [a, b] of M.diag) edges.add(edgeKey(a, b));
+  // 行き止まり（施設の前の道は消さない。町がつながったままのときだけ）
+  const connected = es => {
+    const g = {}; for (const k of es) { const [a, b] = k.split('|'); (g[a] = g[a] || []).push(b); (g[b] = g[b] || []).push(a); }
+    const start = Object.keys(g)[0], seen = new Set([start]), st = [start];
+    while (st.length) { const n = st.pop(); for (const m of g[n] || []) if (!seen.has(m)) { seen.add(m); st.push(m); } }
+    return Object.keys(nodes).every(n => seen.has(n) || !g[n]) && Object.keys(g).length === Object.keys(nodes).length;
+  };
+  const diagKeys = new Set(M.diag.map(([a, b]) => edgeKey(a, b)));
+  const cand = shuffle([...edges].filter(k => !usedEdges.has(k) && !diagKeys.has(k) && !k.split('|').some(n => { const [i, j] = n.split(',').map(Number); return i === 0 || j === 0 || i === L.cols || j === L.rows; })), r);
+  let cut = 0;
+  for (const k of cand) { if (cut >= L.cuts) break; const t = new Set(edges); t.delete(k); if (connected(t)) { edges = t; cut++; } }
+  M.edges0 = new Set(edges);
+  // 入口を道のまん中の点にする
   for (const id in M.pos) {
-    const [i, j, side] = M.pos[id];
-    const e = { top: [[i, j], [i + 1, j]], bottom: [[i, j + 1], [i + 1, j + 1]], left: [[i, j], [i, j + 1]], right: [[i + 1, j], [i + 1, j + 1]] }[side];
-    const a = nid(...e[0]), b = nid(...e[1]);
-    const n = 'P:' + id;
+    const [a, b] = M.pos[id][3], n = 'P:' + id;
     nodes[n] = [(nodes[a][0] + nodes[b][0]) / 2, (nodes[a][1] + nodes[b][1]) / 2];
     edges.delete(edgeKey(a, b)); edges.add(edgeKey(a, n)); edges.add(edgeKey(n, b));
     M.entry[id] = n;
   }
   M.edges = edges;
   for (const k of edges) { const [a, b] = k.split('|'); (adj[a] = adj[a] || []).push(b); (adj[b] = adj[b] || []).push(a); }
-  const diagBlocks = new Set(M.diag.map(([a, b, c, d]) => Math.min(a, c) + ',' + Math.min(b, d)));
-  for (let i = 0; i + 1 < X.length; i++) for (let j = 0; j + 1 < Y.length; j++) {
+  for (let i = 0; i < L.cols; i++) for (let j = 0; j < L.rows; j++) {
     const fid = Object.keys(M.pos).find(id => M.pos[id][0] === i && M.pos[id][1] === j);
-    blocks.push({ i, j, x: X[i], y: Y[j], w: X[i + 1] - X[i], h: Y[j + 1] - Y[j], fid, diag: diagBlocks.has(i + ',' + j) });
+    blocks.push({ i, j, x: X[i], y: Y[j], w: bw, h: bh, fid, diag: diagCells.has(i + ',' + j) });
   }
+  // はじめの向き（2人の画面で同じになる）
+  const s = M.entry[FACILITIES[0].id];
+  M.startHeading = Math.round(angleOf(s, adj[s][r() < .5 ? 0 : 1]) / 45) * 45;
+  M.places = others;
 }
 const angleOf = (a, b) => Math.atan2(nodes[b][1] - nodes[a][1], nodes[b][0] - nodes[a][0]) * 180 / Math.PI;
 
 /* ---------- 地図をかく ---------- */
 let layer = {};
-function drawMap() {
+function drawTown() {
   svg.innerHTML = '';
   el('rect', { x: 0, y: 0, width: 920, height: 640, fill: '#f1f3f4' });
   for (const b of blocks) {
@@ -173,34 +252,52 @@ function drawMap() {
     el('line', { x1: nodes[a][0], y1: nodes[a][1], x2: nodes[b][0], y2: nodes[b][1], stroke: c, 'stroke-width': w, 'stroke-linecap': 'round' });
   }
   layer.guide = el('polyline', { fill: 'none', stroke: '#9aa9bd', 'stroke-width': 12, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.85 });
-  layer.work = el('g', {});
   layer.trail = el('polyline', { fill: 'none', stroke: '#d93025', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
   layer.glow = el('g', {});
   for (const b of blocks) {
     if (!b.fid) continue;
-    const f = FAC[b.fid], side = M.pos[b.fid][2];
-    const off = { top: [0, -10], bottom: [0, 8], left: [-10, 0], right: [10, 0] }[side];
+    const f = FAC[b.fid], off = { top: [0, -8], bottom: [0, 6], left: [-8, 0], right: [8, 0] }[M.pos[b.fid][2]];
     const x = b.x + b.w / 2 + off[0], y = b.y + b.h / 2 + off[1] - (f.name ? 8 : 0);
     el('circle', { cx: x, cy: y - 8, r: 24, fill: '#fff', stroke: '#dadce0' });
     el('text', { x, y: y + 2, 'font-size': 27, 'text-anchor': 'middle' }).textContent = f.ic;
-    el('text', { x, y: y + 37, 'font-size': 16, 'text-anchor': 'middle', fill: '#202124', 'font-weight': 'bold' }).textContent = f.en;
+    el('text', { x, y: y + 37, 'font-size': 16, 'text-anchor': 'middle', 'font-weight': 'bold' }).textContent = f.en;
     if (f.name) el('text', { x, y: y + 54, 'font-size': 13, 'text-anchor': 'middle', fill: '#5f6368' }).textContent = '（' + f.name + '）';
   }
-  const s = nodes[M.entry[START_ID]];
+  // You are here（向きの矢印つき）
+  const s = nodes[M.entry[FACILITIES[0].id]];
   el('circle', { cx: s[0], cy: s[1], r: 16, fill: 'rgba(26,115,232,.25)' });
+  const yh = el('g', { transform: `translate(${s[0]},${s[1]}) rotate(${M.startHeading})` });
+  el('polygon', { points: '26,0 10,-9 10,9', fill: '#1a73e8' }, yh);
+  el('circle', { r: 9, fill: '#1a73e8', stroke: '#fff', 'stroke-width': 3 }, yh);
   el('text', { x: s[0], y: s[1] - 24, 'font-size': 16, 'text-anchor': 'middle', fill: '#1a73e8', 'font-weight': 'bold' }).textContent = 'You are here';
   layer.pin = el('circle', { r: 10, fill: '#d93025', stroke: '#fff', 'stroke-width': 3, visibility: 'hidden' });
-  // コマ：白い○の上に青い△（右向きにかいて回す）
   layer.koma = el('g', { visibility: 'hidden' });
   el('polygon', { points: '31,0 9,-13 9,13', fill: '#4472c4', stroke: '#2f5597', 'stroke-width': 1.5 }, layer.koma);
-  el('circle', { cx: 0, cy: 0, r: 14, fill: '#fff', stroke: '#2f5597', 'stroke-width': 3 }, layer.koma);
+  el('circle', { r: 14, fill: '#fff', stroke: '#2f5597', 'stroke-width': 3 }, layer.koma);
+  // きり（尋ねる人だけ）
+  const defs = el('defs', {});
+  layer.mask = el('mask', { id: 'fogMask' }, defs);
+  layer.fog = el('rect', { x: -50, y: -50, width: 1020, height: 740, fill: '#5f6368', mask: 'url(#fogMask)', visibility: 'hidden' });
+  layer.fogText = el('text', { x: 460, y: 620, 'font-size': 16, fill: '#fff', 'text-anchor': 'middle', visibility: 'hidden' });
+  layer.fogText.textContent = 'まわりしか見えないよ。案内をよく聞こう';
+}
+function drawFog() {
+  const on = role === 'ask' && phase !== 'done';
+  layer.fog.setAttribute('visibility', on ? 'visible' : 'hidden');
+  layer.fogText.setAttribute('visibility', on ? 'visible' : 'hidden');
+  if (!on) return;
+  layer.mask.innerHTML = '';
+  el('rect', { x: -50, y: -50, width: 1020, height: 740, fill: '#fff' }, layer.mask);
+  const R = Math.min(blocks[0].w, blocks[0].h);
+  for (const n of trail) el('circle', { cx: nodes[n][0], cy: nodes[n][1], r: R * .62, fill: '#000' }, layer.mask);
+  el('circle', { cx: nodes[pos][0], cy: nodes[pos][1], r: R * .95, fill: '#000' }, layer.mask);
 }
 
 /* ---------- 最短の道（曲がる回数が少ない道） ---------- */
 function turnCost(a, b) { const d = angDiff(a, b); return d < 10 ? 0 : d < 60 ? 60 : d < 120 ? 130 : 400; }
-function findRoute(from, to, skip) {
+function findRoute(from, to) {
   const dist = {}, prev = {}, done = new Set();
-  dist[from + '|x'] = 0;
+  dist[from + '|' + M.startHeading] = 0;
   for (;;) {
     let cur = null;
     for (const k in dist) if (!done.has(k) && (cur === null || dist[k] < dist[cur])) cur = k;
@@ -209,9 +306,8 @@ function findRoute(from, to, skip) {
     if (node === to) { const path = []; let k = cur; while (k) { path.unshift(k.split('|')[0]); k = prev[k]; } return path; }
     done.add(cur);
     for (const nb of adj[node] || []) {
-      if (skip && skip.has(edgeKey(node, nb))) continue;
       const ang = angleOf(node, nb), [x1, y1] = nodes[node], [x2, y2] = nodes[nb];
-      const cost = dist[cur] + Math.hypot(x2 - x1, y2 - y1) + (h === 'x' ? 0 : turnCost(+h, ang));
+      const cost = dist[cur] + Math.hypot(x2 - x1, y2 - y1) + turnCost(+h, ang);
       const key = nb + '|' + Math.round(ang);
       if (!done.has(key) && (dist[key] === undefined || cost < dist[key])) { dist[key] = cost; prev[key] = cur; }
     }
@@ -219,8 +315,9 @@ function findRoute(from, to, skip) {
 }
 
 /* ---------- 状態 ---------- */
-let level = 1, goal = null, guide = [], workOn = false, blocked = new Set();
-let pos, heading, trail, history, phase = 'idle', busy = false, log = [];
+let level = 1, role = null, code = 0, goal = null;
+let pos, heading, trail = [], history = [], phase = 'idle', busy = false, log = [];
+function msg(t, warn) { const m = $('msg'); m.textContent = t; m.classList.toggle('warn', !!warn); }
 function addLog(icon, text) { log.push([icon, text]); renderLog(); }
 function renderLog() {
   const ol = $('log'); ol.innerHTML = '';
@@ -228,20 +325,11 @@ function renderLog() {
   ol.scrollTop = ol.scrollHeight;
 }
 const snap = () => ({ pos, heading, trail: trail.length, phase, log: log.length });
-const walkMsg = () => blocked.size ? '工事の道は通れないよ。回り道を考えて案内しよう' : '道を英語で案内しよう';
-function msg(t, warn) { const m = $('msg'); m.textContent = t; m.classList.toggle('warn', !!warn); }
 function placeKoma() {
   layer.koma.setAttribute('transform', `translate(${nodes[pos][0]},${nodes[pos][1]}) rotate(${heading})`);
-  layer.koma.setAttribute('visibility', goal ? 'visible' : 'hidden');
+  layer.koma.setAttribute('visibility', role === 'ask' && goal ? 'visible' : 'hidden');
   layer.trail.setAttribute('points', trail.map(n => nodes[n].join(',')).join(' '));
-}
-function startRun() {
-  pos = M.entry[START_ID];
-  heading = guide.length > 1 ? Math.round(angleOf(guide[0], guide[1]) / 45) * 45 : 0;
-  trail = [pos]; history = []; phase = goal ? 'walk' : 'idle'; log = []; renderLog();
-  layer.glow.innerHTML = '';
-  placeKoma();
-  if (goal) msg(walkMsg());
+  drawFog();
 }
 function animate(fromP, toP, fromH, toH, done) {
   busy = true;
@@ -263,80 +351,73 @@ function shake() {
   }, 16);
 }
 
-/* ---------- シュッと1回 = 1つの動き ---------- */
+/* ---------- 尋ねる人：シュッと1回 = 1つの動き ---------- */
 function act(swipeAng) {
-  if (busy || !goal || phase === 'done') return;
+  if (role !== 'ask' || busy || !goal || phase === 'done') return;
   const r = norm(swipeAng - heading), ar = Math.abs(r);
-  if (ar < 22.5) {
-    // Go straight：向いている方へ、次の点まで1つだけ進む
-    const nb = (adj[pos] || []).filter(n => angDiff(angleOf(pos, n), heading) < 25)[0];
-    if (!nb) { msg('その先に道はないよ', true); shake(); return; }
-    if (blocked.has(edgeKey(pos, nb))) { msg('工事中！ 通れないよ', true); shake(); return; }
-    // ほかの施設の入口（道のまん中）は止まらずに通りすぎる＝1ブロック進む
-    const path = [nb];
-    let last = pos, cur = nb;
-    while (cur.startsWith('P:') && cur !== M.entry[goal]) {
-      const a = angleOf(last, cur);
-      const nx = (adj[cur] || []).find(n => n !== last && angDiff(angleOf(cur, n), a) < 25);
-      if (!nx || blocked.has(edgeKey(cur, nx))) break;
-      path.push(nx); last = cur; cur = nx;
-    }
+  if (ar >= 135) {
+    // Go back：ふり向いて1ブロックもどる
+    const back = norm(heading + 180);
+    const nb = (adj[pos] || []).filter(n => angDiff(angleOf(pos, n), back) < 25)[0];
+    if (!nb) { msg('うしろに道はないよ', true); shake(); return; }
     history.push(snap());
-    const from = nodes[pos], end = path[path.length - 1];
-    const newH = Math.round(angleOf(path.length > 1 ? path[path.length - 2] : pos, end) / 45) * 45;
-    pos = end; trail.push(...path);
-    addLog('↑', 'Go straight.');
-    animate(from, nodes[end], heading, heading, () => {
-      heading = norm(newH); placeKoma();
-      if (pos === M.entry[goal]) { phase = 'side'; addLog('🛑', 'Stop.'); msg('Stop! 行き先は右？左？ 建物をタップしてね'); }
-      else { phase = 'walk'; msg(walkMsg()); }
-    });
-  } else {
-    // Turn right / left / slight right / slight left：向きだけ変わる
-    const step = ar < 67.5 ? 45 : ar < 135 ? 90 : 180;
+    animate(nodes[pos], nodes[pos], heading, heading + 180, () => { heading = back; forward(false, 'Go back.', '↓'); });
+    return;
+  }
+  if (ar < 22.5) forward(true, 'Go straight.', '↑');
+  else {
+    const step = ar < 67.5 ? 45 : 90;
     if (step === 45 && level !== 3) { msg('ななめの道はレベル3だよ', true); shake(); return; }
     history.push(snap());
     const newH = heading + Math.sign(r || 1) * step, right = r > 0;
     if (step === 45) addLog(right ? '↗' : '↖', right ? 'Slight right.' : 'Slight left.');
-    else if (step === 90) addLog(right ? '↱' : '↰', right ? 'Turn right.' : 'Turn left.');
-    else addLog('↶', 'Turn around.');
+    else addLog(right ? '↱' : '↰', right ? 'Turn right.' : 'Turn left.');
     animate(nodes[pos], nodes[pos], heading, newH, () => { heading = norm(newH); placeKoma(); });
   }
 }
-function sideOf(b) {
-  const [px, py] = nodes[pos], hx = Math.cos(heading * Math.PI / 180), hy = Math.sin(heading * Math.PI / 180);
-  return hx * (b.y + b.h / 2 - py) - hy * (b.x + b.w / 2 - px) > 0 ? 'right' : 'left';
+function forward(record, text, icon) {
+  {
+    const nb = (adj[pos] || []).filter(n => angDiff(angleOf(pos, n), heading) < 25)[0];
+    if (!nb) { msg('その先に道はないよ', true); placeKoma(); shake(); return; }
+    // 施設の入口（道のまん中）は止まらずに通りすぎる＝1ブロック進む
+    const path = [nb]; let last = pos, cur = nb;
+    while (cur.startsWith('P:')) {
+      const a = angleOf(last, cur), nx = (adj[cur] || []).find(n => n !== last && angDiff(angleOf(cur, n), a) < 25);
+      if (!nx) break; path.push(nx); last = cur; cur = nx;
+    }
+    if (record) history.push(snap());
+    const from = nodes[pos], end = path[path.length - 1];
+    const newH = Math.round(angleOf(path.length > 1 ? path[path.length - 2] : pos, end) / 45) * 45;
+    pos = end; trail.push(...path); addLog(icon, text);
+    animate(from, nodes[end], heading, heading, () => { heading = norm(newH); placeKoma(); msg('案内を聞いて動かそう'); });
+  }
 }
-function showSide(b, side, ok) {
-  layer.glow.innerHTML = '';
-  const c = ok ? '#d93025' : '#80868b';
-  el('rect', { x: b.x + 8, y: b.y + 8, width: b.w - 16, height: b.h - 16, rx: 10, fill: ok ? 'rgba(217,48,37,.08)' : 'rgba(0,0,0,.05)', stroke: c, 'stroke-width': 6, class: ok ? 'glow' : '' }, layer.glow);
-  const t = el('text', { x: b.x + b.w / 2, y: b.y + 34, 'font-size': 22, 'font-weight': 'bold', 'text-anchor': 'middle', fill: c, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke' }, layer.glow);
-  t.textContent = side === 'right' ? 'RIGHT' : 'LEFT';
-}
+// 着いたと思ったら、となりの建物をタップ
 function tapAt(p) {
-  if (phase !== 'side' || busy) return;
+  if (role !== 'ask' || !goal || phase === 'done' || busy) return;
   const b = blocks.find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
   if (!b) return;
-  // コマのとなり（入口の道に面した2つ）のブロックだけ
   const [px, py] = nodes[pos];
   const near = Math.abs(b.x + b.w / 2 - px) <= b.w / 2 + 2 && Math.abs(b.y + b.h / 2 - py) <= b.h / 2 + 2;
   if (!near) { msg('コマのとなりの建物をタップしてね', true); return; }
-  const side = sideOf(b);
-  if (b.fid === goal) { showSide(b, side, true); finish(side); }
-  else { showSide(b, side, false); msg('ちがうみたい。右と左をもう一度聞いてみよう', true); shake(); }
-}
-function finish(side) {
+  const hx = Math.cos(heading * Math.PI / 180), hy = Math.sin(heading * Math.PI / 180);
+  const side = hx * (b.y + b.h / 2 - py) - hy * (b.x + b.w / 2 - px) > 0 ? 'right' : 'left';
+  const ok = b.fid === goal;
+  layer.glow.innerHTML = '';
+  const c = ok ? '#d93025' : '#80868b';
+  el('rect', { x: b.x + 8, y: b.y + 8, width: b.w - 16, height: b.h - 16, rx: 10, fill: ok ? 'rgba(217,48,37,.08)' : 'rgba(0,0,0,.05)', stroke: c, 'stroke-width': 6, class: ok ? 'glow' : '' }, layer.glow);
+  el('text', { x: b.x + b.w / 2, y: b.y + 34, 'font-size': 22, 'font-weight': 'bold', 'text-anchor': 'middle', fill: c, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke' }, layer.glow).textContent = side.toUpperCase();
+  if (!ok) { msg('ちがうみたい。もう一度聞いてみよう', true); shake(); return; }
   history.push(snap());
   phase = 'done';
-  addLog('👉', side === 'right' ? "It's on the right." : "It's on the left.");
-  $('goal').style.display = 'flex'; msg('Thank you!');
+  addLog('🛑', 'Stop.'); addLog('👉', side === 'right' ? "It's on the right." : "It's on the left.");
+  placeKoma();
+  // 町全体と、案内の最短の道を見せる
+  layer.guide.setAttribute('points', (findRoute(M.entry[FACILITIES[0].id], M.entry[goal]) || []).map(n => nodes[n].join(',')).join(' '));
+  $('goal').style.display = 'flex'; msg('Thank you! 町ぜんたいが見えるよ');
   setTimeout(() => $('goal').style.display = 'none', 2000);
 }
-function toSvg(e) {
-  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-  return pt.matrixTransform(svg.getScreenCTM().inverse());
-}
+function toSvg(e) { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
 let down = null;
 svg.addEventListener('pointerdown', e => { down = { p: toSvg(e), used: false }; svg.setPointerCapture(e.pointerId); });
 svg.addEventListener('pointermove', e => {
@@ -347,76 +428,104 @@ svg.addEventListener('pointermove', e => {
 svg.addEventListener('pointerup', e => { if (down && !down.used) tapAt(toSvg(e)); down = null; });
 svg.addEventListener('pointercancel', () => down = null);
 
-/* ---------- 行き先をえらぶ ---------- */
-function choose(id, btn) {
+/* ---------- 画面の切りかえ ---------- */
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === id)); }
+document.querySelectorAll('#levels button').forEach(b => b.onclick = () => {
+  level = +b.dataset.lv;
+  document.querySelectorAll('#levels button').forEach(x => x.classList.toggle('on', x === b));
+});
+const slots = [...document.querySelectorAll('.slot')];
+let typed = [];
+function showSlots(digits) { slots.forEach((s, i) => { s.textContent = digits[i] || ''; s.classList.toggle('fill', !!digits[i]); }); }
+function newCode() { code = 0; while (code < 111 || /0/.test(String(code))) code = 111 + Math.floor(Math.random() * 889); showSlots(String(code).split('')); }
+$('roleAsk').onclick = () => {
+  role = 'ask'; show('code');
+  $('codeTitle').textContent = '🙋 尋ねる人（レベル' + level + '）';
+  $('codeNote').textContent = '町の合言葉を、英語で案内人に伝えてね（例：four, eight, two）';
+  $('askCode').style.display = ''; $('guideCode').style.display = 'none';
+  newCode();
+};
+$('roleGuide').onclick = () => {
+  role = 'guide'; show('code');
+  $('codeTitle').textContent = '🧭 案内人（レベル' + level + '）';
+  $('codeNote').textContent = '尋ねる人が言った数字を、順番にタップしてね';
+  $('askCode').style.display = 'none'; $('guideCode').style.display = 'flex';
+  typed = []; showSlots(typed); $('guideStart').disabled = true;
+};
+$('reroll').onclick = newCode;
+const pad = $('pad');
+for (let d = 1; d <= 9; d++) {
+  const b = document.createElement('button'); b.textContent = d;
+  b.onclick = () => { if (typed.length < 3) { typed.push(String(d)); showSlots(typed); $('guideStart').disabled = typed.length < 3; } };
+  pad.appendChild(b);
+}
+$('padBack').onclick = () => { typed.pop(); showSlots(typed); $('guideStart').disabled = true; };
+$('backHome').onclick = () => show('home');
+$('askStart').onclick = () => startPlay();
+$('guideStart').onclick = () => { code = +typed.join(''); startPlay(); };
+
+function sideHTML() {
+  const head = '<div class="codeTag">レベル' + level + '　町 <b>' + code + '</b></div>';
+  const list = '<div class="list" id="list"></div>';
+  const foot = '<button class="sub" id="toHome" style="border-color:#dadce0;color:#5f6368">← はじめの画面</button>';
+  if (role === 'guide') return head + '<div class="pill" id="pill">Where is the ～?</div><div class="tag">聞き取った行き先をタップ</div>' + list + foot;
+  return head + '<div class="pill" id="pill">行き先をえらんでね</div><div id="destBox" class="list"></div><div class="row"><button class="sub" id="undo">1つもどる</button><button class="sub" id="reset">やりなおす</button></div>' + foot;
+}
+function startPlay() {
+  show('play');
+  buildTown(level, code); drawTown();
+  $('logBox').style.display = role === 'ask' ? '' : 'none';
+  $('side').innerHTML = sideHTML();
+  $('toHome').onclick = () => show('home');
+  goal = null; log = []; renderLog();
+  pos = M.entry[FACILITIES[0].id]; heading = M.startHeading; trail = [pos]; history = []; phase = 'idle';
+  placeKoma();
+  if (role === 'guide') { renderList($('list'), chooseGuide); msg('「Where is the ～?」を聞き取ろう'); }
+  else { renderList($('destBox'), chooseAsk); msg('行き先をえらんでね（相手には見えないよ）'); $('undo').onclick = undo; $('reset').onclick = resetRun; }
+}
+function renderList(box, fn) {
+  box.innerHTML = '';
+  for (const id of M.places) {
+    const f = FAC[id], b = document.createElement('button');
+    b.className = 'place';
+    b.innerHTML = '<span class="ic">' + f.ic + '</span><span>' + f.en + (f.name ? '<small>（' + f.name + '）</small>' : '') + '</span>';
+    b.onclick = () => fn(id, b);
+    box.appendChild(b);
+  }
+}
+function chooseGuide(id, btn) {
   document.querySelectorAll('.place').forEach(b => b.classList.toggle('on', b === btn));
   goal = id;
-  $('search').innerHTML = 'Where is the <b>' + FAC[id].en + '</b>?';
-  guide = findRoute(M.entry[START_ID], M.entry[id]) || [];
-  placeWork();
-  layer.guide.setAttribute('points', guide.map(n => nodes[n].join(',')).join(' '));
+  $('pill').innerHTML = 'Where is the <b>' + FAC[id].en + '</b>?';
+  const route = findRoute(M.entry[FACILITIES[0].id], M.entry[id]) || [];
+  layer.guide.setAttribute('points', route.map(n => nodes[n].join(',')).join(' '));
   const g = nodes[M.entry[id]];
   layer.pin.setAttribute('cx', g[0]); layer.pin.setAttribute('cy', g[1]); layer.pin.setAttribute('visibility', 'visible');
-  startRun();
+  layer.glow.innerHTML = '';
+  const b = blocks.find(b => b.fid === id);
+  el('rect', { x: b.x + 8, y: b.y + 8, width: b.w - 16, height: b.h - 16, rx: 10, fill: 'none', stroke: '#d93025', 'stroke-width': 5 }, layer.glow);
+  msg('相手のコマは見えないよ。「OK?」で確かめながら案内しよう');
 }
-// 工事：最短の道（ガイド）の上に1か所。ガイドはそのまま
-function placeWork() {
-  blocked = new Set(); layer.work.innerHTML = '';
-  if (!workOn || guide.length < 2) return;
-  const s = M.entry[START_ID], g = M.entry[goal], all = [], inner = [];
-  for (let k = 1; k < guide.length; k++) {
-    const e = [guide[k - 1], guide[k]];
-    all.push(e);
-    if (!e.includes(s) && !e.includes(g)) inner.push(e);
-  }
-  const cands = (inner.length ? inner : all).sort(() => Math.random() - .5);
-  for (const [a, b] of cands) {
-    const test = new Set([edgeKey(a, b)]);
-    if (!findRoute(s, g, test)) continue;  // 回り道がないところには置かない
-    blocked = test;
-    const mx = (nodes[a][0] + nodes[b][0]) / 2, my = (nodes[a][1] + nodes[b][1]) / 2;
-    const grp = el('g', { transform: `translate(${mx},${my}) rotate(${angleOf(a, b) + 90})` }, layer.work);
-    el('rect', { x: -22, y: -10, width: 44, height: 20, rx: 3, fill: '#f9ab00', stroke: '#202124', 'stroke-width': 2 }, grp);
-    for (const sx of [-13, 0, 13]) el('line', { x1: sx - 5, y1: 10, x2: sx + 5, y2: -10, stroke: '#202124', 'stroke-width': 4 }, grp);
-    return;
-  }
+function chooseAsk(id) {
+  goal = id; const f = FAC[id];
+  $('pill').innerHTML = 'Where is the <b>' + f.en + '</b>?';
+  $('destBox').innerHTML = '<div class="dest"><div class="ic">' + f.ic + '</div><div class="en">' + f.en + '</div>' + (f.name ? '<div class="tag">（' + f.name + '）</div>' : '') +
+    '<div class="say">相手に聞いてみよう<br>「Excuse me.<br>Where is the ' + f.en + '?」</div></div>';
+  resetRun();
 }
-function renderList() {
-  const list = $('list'); list.innerHTML = '';
-  for (const f of FACILITIES) {
-    if (f.id === START_ID || !M.pos[f.id]) continue;
-    const btn = document.createElement('button');
-    btn.className = 'place';
-    btn.innerHTML = '<span class="ic">' + f.ic + '</span><span>' + f.en + (f.name ? '<small>（' + f.name + '）</small>' : '') + '</span>';
-    btn.onclick = () => choose(f.id, btn);
-    list.appendChild(btn);
-  }
+function resetRun() {
+  if (!goal || busy) return;
+  pos = M.entry[FACILITIES[0].id]; heading = M.startHeading; trail = [pos]; history = []; phase = 'walk'; log = []; renderLog();
+  layer.glow.innerHTML = ''; layer.guide.setAttribute('points', '');
+  placeKoma(); msg('案内を聞いて、シュッと動かそう');
 }
-function setLevel(lv) {
-  level = lv;
-  document.querySelectorAll('#levels button').forEach(x => x.classList.toggle('on', +x.dataset.lv === lv));
-  buildMap(['small', 'grid', 'diag'][lv - 1]); drawMap(); renderList();
-  goal = null; guide = []; blocked = new Set();
-  $('search').textContent = 'Where is the ～?';
-  startRun(); msg('行き先をえらんでね');
-}
-document.querySelectorAll('#levels button').forEach(b => b.onclick = () => setLevel(+b.dataset.lv));
-$('undo').onclick = () => {
+function undo() {
   if (busy || !history.length) return;
   const h = history.pop();
   pos = h.pos; heading = h.heading; trail = trail.slice(0, h.trail); phase = h.phase; log = log.slice(0, h.log); renderLog();
-  layer.glow.innerHTML = ''; placeKoma();
-  msg(phase === 'side' ? 'Stop! 行き先は右？左？ 建物をタップしてね' : walkMsg());
-};
-$('work').onclick = () => {
-  workOn = !workOn;
-  $('work').classList.toggle('on', workOn);
-  $('work').textContent = '🚧 工事：' + (workOn ? 'あり' : 'なし');
-  const on = document.querySelector('.place.on');
-  if (goal && on) choose(goal, on);
-};
-$('reset').onclick = () => { if (goal && !busy) startRun(); };
-setLevel(1);
+  layer.glow.innerHTML = ''; layer.guide.setAttribute('points', ''); placeKoma();
+  msg('案内を聞いて、シュッと動かそう');
+}
 </script>
 </body>
 </html>
