@@ -83,8 +83,8 @@
   </div>
   <div class="note">2人とも同じレベルをえらんでね</div>
   <div class="roles">
-    <button class="role" id="roleAsk" style="border-color:#1a73e8"><b>🙋</b>尋ねる人<small>Where is the ～?</small></button>
-    <button class="role" id="roleGuide" style="border-color:#188038"><b>🧭</b>案内人<small>Go straight. Turn right.</small></button>
+    <button class="role" id="roleAsk" style="border-color:#1a73e8"><b>🙋</b>たずねる人<small>Where is the ～?</small></button>
+    <button class="role" id="roleGuide" style="border-color:#188038"><b>🧭</b>あんないする人<small>Go straight. Turn right.</small></button>
   </div>
 </div>
 
@@ -327,7 +327,7 @@ function renderLog() {
 const snap = () => ({ pos, heading, trail: trail.length, phase, log: log.length });
 function placeKoma() {
   layer.koma.setAttribute('transform', `translate(${nodes[pos][0]},${nodes[pos][1]}) rotate(${heading})`);
-  layer.koma.setAttribute('visibility', role === 'ask' && goal ? 'visible' : 'hidden');
+  layer.koma.setAttribute('visibility', goal ? 'visible' : 'hidden');
   layer.trail.setAttribute('points', trail.map(n => nodes[n].join(',')).join(' '));
   drawFog();
 }
@@ -353,7 +353,7 @@ function shake() {
 
 /* ---------- 尋ねる人：シュッと1回 = 1つの動き ---------- */
 function act(swipeAng) {
-  if (role !== 'ask' || busy || !goal || phase === 'done') return;
+  if (busy || !goal || phase === 'done') return;
   const r = norm(swipeAng - heading), ar = Math.abs(r);
   if (ar >= 135) {
     // Go back：ふり向いて1ブロックもどる
@@ -389,7 +389,7 @@ function forward(record, text, icon) {
     const from = nodes[pos], end = path[path.length - 1];
     const newH = Math.round(angleOf(path.length > 1 ? path[path.length - 2] : pos, end) / 45) * 45;
     pos = end; trail.push(...path); addLog(icon, text);
-    animate(from, nodes[end], heading, heading, () => { heading = norm(newH); placeKoma(); msg('案内を聞いて動かそう'); });
+    animate(from, nodes[end], heading, heading, () => { heading = norm(newH); placeKoma(); msg(role === 'ask' ? '案内を聞いて動かそう' : '言いながら、自分のコマもシュッと動かそう'); });
   }
 }
 // 着いたと思ったら、となりの建物をタップ
@@ -440,15 +440,15 @@ function showSlots(digits) { slots.forEach((s, i) => { s.textContent = digits[i]
 function newCode() { code = 0; while (code < 111 || /0/.test(String(code))) code = 111 + Math.floor(Math.random() * 889); showSlots(String(code).split('')); }
 $('roleAsk').onclick = () => {
   role = 'ask'; show('code');
-  $('codeTitle').textContent = '🙋 尋ねる人（レベル' + level + '）';
-  $('codeNote').textContent = '町の合言葉を、英語で案内人に伝えてね（例：four, eight, two）';
+  $('codeTitle').textContent = '🙋 たずねる人（レベル' + level + '）';
+  $('codeNote').textContent = '町の合言葉を、英語であんないする人に伝えてね（例：four, eight, two）';
   $('askCode').style.display = ''; $('guideCode').style.display = 'none';
   newCode();
 };
 $('roleGuide').onclick = () => {
   role = 'guide'; show('code');
-  $('codeTitle').textContent = '🧭 案内人（レベル' + level + '）';
-  $('codeNote').textContent = '尋ねる人が言った数字を、順番にタップしてね';
+  $('codeTitle').textContent = '🧭 あんないする人（レベル' + level + '）';
+  $('codeNote').textContent = 'たずねる人が言った数字を、順番にタップしてね';
   $('askCode').style.display = 'none'; $('guideCode').style.display = 'flex';
   typed = []; showSlots(typed); $('guideStart').disabled = true;
 };
@@ -468,20 +468,21 @@ function sideHTML() {
   const head = '<div class="codeTag">レベル' + level + '　町 <b>' + code + '</b></div>';
   const list = '<div class="list" id="list"></div>';
   const foot = '<button class="sub" id="toHome" style="border-color:#dadce0;color:#5f6368">← はじめの画面</button>';
-  if (role === 'guide') return head + '<div class="pill" id="pill">Where is the ～?</div><div class="tag">聞き取った行き先をタップ</div>' + list + foot;
+  if (role === 'guide') return head + '<div class="pill" id="pill">Where is the ～?</div><div class="tag">聞き取った行き先をタップ</div>' + list + '<div class="row"><button class="sub" id="undo">1つもどる</button><button class="sub" id="reset">やりなおす</button></div>' + foot;
   return head + '<div class="pill" id="pill">行き先をえらんでね</div><div id="destBox" class="list"></div><div class="row"><button class="sub" id="undo">1つもどる</button><button class="sub" id="reset">やりなおす</button></div>' + foot;
 }
 function startPlay() {
   show('play');
   buildTown(level, code); drawTown();
-  $('logBox').style.display = role === 'ask' ? '' : 'none';
+  $('logBox').style.display = '';
   $('side').innerHTML = sideHTML();
   $('toHome').onclick = () => show('home');
   goal = null; log = []; renderLog();
   pos = M.entry[FACILITIES[0].id]; heading = M.startHeading; trail = [pos]; history = []; phase = 'idle';
   placeKoma();
+  $('undo').onclick = undo; $('reset').onclick = resetRun;
   if (role === 'guide') { renderList($('list'), chooseGuide); msg('「Where is the ～?」を聞き取ろう'); }
-  else { renderList($('destBox'), chooseAsk); msg('行き先をえらんでね（相手には見えないよ）'); $('undo').onclick = undo; $('reset').onclick = resetRun; }
+  else { renderList($('destBox'), chooseAsk); msg('行き先をえらんでね（相手には見えないよ）'); }
 }
 function renderList(box, fn) {
   box.innerHTML = '';
@@ -504,7 +505,9 @@ function chooseGuide(id, btn) {
   layer.glow.innerHTML = '';
   const b = blocks.find(b => b.fid === id);
   el('rect', { x: b.x + 8, y: b.y + 8, width: b.w - 16, height: b.h - 16, rx: 10, fill: 'none', stroke: '#d93025', 'stroke-width': 5 }, layer.glow);
-  msg('相手のコマは見えないよ。「OK?」で確かめながら案内しよう');
+  pos = M.entry[FACILITIES[0].id]; heading = M.startHeading; trail = [pos]; history = []; phase = 'walk'; log = []; renderLog();
+  placeKoma();
+  msg('言いながら、自分のコマもシュッと動かそう');
 }
 function chooseAsk(id) {
   goal = id; const f = FAC[id];
@@ -516,15 +519,16 @@ function chooseAsk(id) {
 function resetRun() {
   if (!goal || busy) return;
   pos = M.entry[FACILITIES[0].id]; heading = M.startHeading; trail = [pos]; history = []; phase = 'walk'; log = []; renderLog();
-  layer.glow.innerHTML = ''; layer.guide.setAttribute('points', '');
-  placeKoma(); msg('案内を聞いて、シュッと動かそう');
+  if (role === 'ask') { layer.glow.innerHTML = ''; layer.guide.setAttribute('points', ''); }
+  placeKoma(); msg(role === 'ask' ? '案内を聞いて、シュッと動かそう' : '言いながら、自分のコマもシュッと動かそう');
 }
 function undo() {
   if (busy || !history.length) return;
   const h = history.pop();
   pos = h.pos; heading = h.heading; trail = trail.slice(0, h.trail); phase = h.phase; log = log.slice(0, h.log); renderLog();
-  layer.glow.innerHTML = ''; layer.guide.setAttribute('points', ''); placeKoma();
-  msg('案内を聞いて、シュッと動かそう');
+  if (role === 'ask') { layer.glow.innerHTML = ''; layer.guide.setAttribute('points', ''); }
+  placeKoma();
+  msg(role === 'ask' ? '案内を聞いて、シュッと動かそう' : '言いながら、自分のコマもシュッと動かそう');
 }
 </script>
 </body>
