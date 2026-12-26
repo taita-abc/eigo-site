@@ -379,9 +379,9 @@ function forward(record, text, icon) {
   {
     const nb = (adj[pos] || []).filter(n => angDiff(angleOf(pos, n), heading) < 25)[0];
     if (!nb) { msg('その先に道はないよ', true); placeKoma(); shake(); return; }
-    // 施設の入口（道のまん中）は止まらずに通りすぎる＝1ブロック進む
+    // 施設の入口（道のまん中）は通りすぎる＝1ブロック進む。行き先の前だけは止まる
     const path = [nb]; let last = pos, cur = nb;
-    while (cur.startsWith('P:')) {
+    while (cur.startsWith('P:') && cur !== M.entry[goal]) {
       const a = angleOf(last, cur), nx = (adj[cur] || []).find(n => n !== last && angDiff(angleOf(cur, n), a) < 25);
       if (!nx) break; path.push(nx); last = cur; cur = nx;
     }
