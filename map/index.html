@@ -217,12 +217,20 @@ function buildTown(level, code) {
   let cut = 0;
   for (const k of cand) { if (cut >= L.cuts) break; const t = new Set(edges); t.delete(k); if (connected(t)) { edges = t; cut++; } }
   M.edges0 = new Set(edges);
-  // 入口を道のまん中の点にする
+  // 施設のまわりの道（4つの面）のまん中に点を置く。どの面に着いてもゴール
+  M.faces = {};
+  const midOf = (a, b) => {
+    const [x, y] = a < b ? [a, b] : [b, a], n = 'M:' + x + '~' + y;
+    if (!nodes[n]) {
+      nodes[n] = [(nodes[a][0] + nodes[b][0]) / 2, (nodes[a][1] + nodes[b][1]) / 2];
+      edges.delete(edgeKey(a, b)); edges.add(edgeKey(a, n)); edges.add(edgeKey(n, b));
+    }
+    return n;
+  };
   for (const id in M.pos) {
-    const [a, b] = M.pos[id][3], n = 'P:' + id;
-    nodes[n] = [(nodes[a][0] + nodes[b][0]) / 2, (nodes[a][1] + nodes[b][1]) / 2];
-    edges.delete(edgeKey(a, b)); edges.add(edgeKey(a, n)); edges.add(edgeKey(n, b));
-    M.entry[id] = n;
+    const [i, j, , e] = M.pos[id];
+    M.entry[id] = midOf(e[0], e[1]);
+    M.faces[id] = ['top', 'bottom', 'left', 'right'].map(sd => sideEdge(i, j, sd)).filter(([a, b]) => edges.has(edgeKey(a, b)) || nodes['M:' + (a < b ? a + '~' + b : b + '~' + a)]).map(([a, b]) => midOf(a, b));
   }
   M.edges = edges;
   for (const k of edges) { const [a, b] = k.split('|'); (adj[a] = adj[a] || []).push(b); (adj[b] = adj[b] || []).push(a); }
@@ -260,7 +268,7 @@ function drawTown() {
   layer.glow = el('g', {});
   for (const b of blocks) {
     if (!b.fid) continue;
-    const f = FAC[b.fid], off = { top: [0, -8], bottom: [0, 6], left: [-8, 0], right: [8, 0] }[M.pos[b.fid][2]];
+    const f = FAC[b.fid], off = [0, 0];
     const x = b.x + b.w / 2 + off[0], y = b.y + b.h / 2 + off[1] - (f.name ? 8 : 0);
     el('circle', { cx: x, cy: y - 8, r: 24, fill: '#fff', stroke: '#dadce0' });
     el('text', { x, y: y + 2, 'font-size': 27, 'text-anchor': 'middle' }).textContent = f.ic;
@@ -299,7 +307,8 @@ function drawFog() {
 
 /* ---------- 最短の道（曲がる回数が少ない道） ---------- */
 function turnCost(a, b) { const d = angDiff(a, b); return d < 10 ? 0 : d < 60 ? 60 : d < 120 ? 130 : 400; }
-function findRoute(from, to) {
+function findRoute(from, to) { // to：ゴールの点の配列でもよい
+  const goals = new Set([].concat(to));
   const dist = {}, prev = {}, done = new Set();
   dist[from + '|' + M.startHeading] = 0;
   for (;;) {
@@ -307,7 +316,7 @@ function findRoute(from, to) {
     for (const k in dist) if (!done.has(k) && (cur === null || dist[k] < dist[cur])) cur = k;
     if (cur === null) return null;
     const [node, h] = cur.split('|');
-    if (node === to) { const path = []; let k = cur; while (k) { path.unshift(k.split('|')[0]); k = prev[k]; } return path; }
+    if (goals.has(node)) { const path = []; let k = cur; while (k) { path.unshift(k.split('|')[0]); k = prev[k]; } return path; }
     done.add(cur);
     for (const nb of adj[node] || []) {
       const ang = angleOf(node, nb), [x1, y1] = nodes[node], [x2, y2] = nodes[nb];
@@ -385,7 +394,7 @@ function forward(record, text, icon) {
     if (!nb) { msg('その先に道はないよ', true); placeKoma(); shake(); return; }
     // 施設の入口（道のまん中）は通りすぎる＝1ブロック進む。行き先の前だけは止まる
     const path = [nb]; let last = pos, cur = nb;
-    while (cur.startsWith('P:') && cur !== M.entry[goal]) {
+    while (cur.startsWith('M:') && !M.faces[goal].includes(cur)) {
       const a = angleOf(last, cur), nx = (adj[cur] || []).find(n => n !== last && angDiff(angleOf(cur, n), a) < 25);
       if (!nx) break; path.push(nx); last = cur; cur = nx;
     }
@@ -417,7 +426,7 @@ function tapAt(p) {
   addLog('🛑', 'Stop.'); addLog('👉', side === 'right' ? "It's on the right." : "It's on the left.");
   placeKoma();
   // 町全体と、案内の最短の道を見せる
-  layer.guide.setAttribute('points', (findRoute(M.entry[FACILITIES[0].id], M.entry[goal]) || []).map(n => nodes[n].join(',')).join(' '));
+  layer.guide.setAttribute('points', (findRoute(M.entry[FACILITIES[0].id], M.faces[goal]) || []).map(n => nodes[n].join(',')).join(' '));
   $('goal').style.display = 'flex'; msg('Thank you! 町ぜんたいが見えるよ');
   setTimeout(() => $('goal').style.display = 'none', 2000);
 }
@@ -502,9 +511,9 @@ function chooseGuide(id, btn) {
   document.querySelectorAll('.place').forEach(b => b.classList.toggle('on', b === btn));
   goal = id;
   $('pill').innerHTML = 'Where is the <b>' + FAC[id].en + '</b>?';
-  const route = findRoute(M.entry[FACILITIES[0].id], M.entry[id]) || [];
+  const route = findRoute(M.entry[FACILITIES[0].id], M.faces[id]) || [];
   layer.guide.setAttribute('points', route.map(n => nodes[n].join(',')).join(' '));
-  const g = nodes[M.entry[id]];
+  const g = nodes[route[route.length - 1] || M.entry[id]];
   layer.pin.setAttribute('cx', g[0]); layer.pin.setAttribute('cy', g[1]); layer.pin.setAttribute('visibility', 'visible');
   layer.glow.innerHTML = '';
   const b = blocks.find(b => b.fid === id);
